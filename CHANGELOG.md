@@ -2,6 +2,10 @@
 
 ## 1.0.0 (not released yet)
 
+- Updated: documentation: a guide per topic (getting started, installation, configuration, the command, IPC and
+  capabilities, key storage, transport, offline, authentication, errors, caching, rendering, languages, testing,
+  security, performance, troubleshooting, FAQ, upgrading, maintainers, glossary), an API reference generated from
+  TSDoc, and 8 runnable examples against a stand-in of the command; CI type-checks the docs and runs the examples.
 - Added: `tauriFetch()`: the client's requests through a Tauri command; Authorization, Proxy-Authorization and
   Cookie from the web view are stripped.
 - Added: `createTauriClient()`.

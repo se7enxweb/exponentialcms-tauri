@@ -1,8 +1,24 @@
 # Guide: Exponential in a Tauri app
 
+**What this is.** A one-page tour of `@exponentialcms/tauri`: how the web view, the Rust command and the site fit
+together, the set-up steps, the key, and the common failures. **When to use it.** For the whole picture before the
+detailed pages: [getting-started.md](getting-started.md), [the-command.md](the-command.md),
+[ipc-and-capabilities.md](ipc-and-capabilities.md), [key-storage.md](key-storage.md),
+[transport.md](transport.md), [offline.md](offline.md).
+
+Quick example, the web view's side:
+
+```ts
+import { createTauriClient } from '@exponentialcms/tauri';
+import { invoke } from '@tauri-apps/api/core';
+
+const client = createTauriClient({ invoke, url: 'https://www.example.com', siteaccess: 'site' });
+const { siteaccess } = await client.request<{ siteaccess: { name: string } }>('{ siteaccess { name } }');
+```
+
 ## How the pieces fit
 
-```
+```text
 web view                                   Rust (src-tauri)                       site
 createTauriClient ── invoke('exponential_request', { request }) ──> checks URL, headers, size
                                                                     adds Authorization from the keyring ──> /api/graphql
@@ -62,6 +78,11 @@ Never write a command that returns the key.
 ## Another command name
 
 ```ts
+import { createClient } from '@exponentialcms/client';
+import { createTauriClient, tauriFetch } from '@exponentialcms/tauri';
+import { invoke } from '@tauri-apps/api/core';
+
+const url = 'https://www.example.com';
 createTauriClient({ invoke, url, command: 'cms_request' });
 // or, with a client of your own
 createClient({ url, fetch: tauriFetch(invoke, { command: 'cms_request' }) });
@@ -77,8 +98,9 @@ anything you cache locally, and drop entries when a webhook relay of yours repor
 - "this origin is not allowed": the client's `url` and `SITE_ORIGIN` differ (scheme, host or port).
 - "only the GraphQL end point is allowed": the client was given a URL with another path.
 - "takes a string body only": a mutation with a file upload; uploads are not supported through the command.
-- Every request is anonymous: no key is stored under `KEYRING_SERVICE` / `KEYRING_USER`, or the Linux session has no
-  secret service.
+- Every request is anonymous: no key is stored under `KEYRING_SERVICE` / `KEYRING_USER`.
+- "the key cannot be read from the keyring" or "the keyring cannot be opened": the OS keyring did not answer (on
+  Linux: no running secret service). The command then refuses the request rather than sending it anonymously.
 - An aborted request rejects at once in the web view; the Rust request finishes in the background (Tauri commands
   cannot be cancelled), within `TIMEOUT`.
 - "subscriptions (event streams) are not supported": `client.subscribe()` needs a stream; the command answers once.

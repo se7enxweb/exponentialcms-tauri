@@ -55,6 +55,48 @@ const { node } = await client.request<{ node: { name: string } | null }>(
 
 More in [docs/guide.md](docs/guide.md).
 
+## Features
+
+- **The key stays in Rust**: the web view's client sends every request through a Tauri command that adds the key from
+  the OS keyring; `Authorization`, `Proxy-Authorization`, `Cookie` and `Last-Event-ID` from the web view are stripped.
+- **A normal client** in the web view: `request()`, `execute()` with cache tags, schema hash, request id and rate limit,
+  retries, timeouts, `AbortSignal`, middleware.
+- **A command template** with exact origin and path, GET/POST only, `READ_ONLY` by default, header allow-lists, size
+  limits, no redirects, webview and page checks, and a Tauri 2 capability.
+- **No dependency on `@tauri-apps/*`**: `invoke` is typed structurally; ESM and CommonJS, no runtime dependencies.
+
+## Compatibility
+
+| | Supported | Tested in CI |
+|---|---|---|
+| Node.js (build, tests) | 20, 22, 24 | yes |
+| Tauri | 2.x (desktop; mobile with checks) | no: TypeScript tested with a stand-in of `invoke`; the Rust template is not compiled here |
+| `@exponentialcms/client` | 1.x | yes |
+| TypeScript | 5.x | yes |
+
+## Documentation
+
+Start at **[docs/README.md](docs/README.md)**: reading paths for beginners, framework developers, security reviewers
+and maintainers.
+
+| | |
+|---|---|
+| [Getting started](docs/getting-started.md), [Installation](docs/installation.md), [Configuration](docs/configuration.md) | set-up and every option and constant |
+| [The command](docs/the-command.md), [IPC and capabilities](docs/ipc-and-capabilities.md), [Key storage](docs/key-storage.md) | the Rust side |
+| [Transport](docs/transport.md), [Offline](docs/offline.md), [Caching](docs/caching.md) | what goes through the command, and what does not |
+| [Errors](docs/errors-and-retries.md), [Security](docs/security.md), [Testing](docs/testing.md) | failures, threat model, tests |
+| [API reference](docs/api-reference.md) | every export, generated from TSDoc |
+| [Examples](examples/README.md) | 8 runnable programs |
+
+## Development
+
+```bash
+npm ci
+npm run lint && npm run typecheck && npm test && npm run build && npm run docs:check && npm run examples
+```
+
+See [docs/maintainers.md](docs/maintainers.md).
+
 ## License
 
 GNU General Public License v2.0 or (at your option) any later version. Copyright (C) Exponential Foundation and 7x.
