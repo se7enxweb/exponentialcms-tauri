@@ -79,3 +79,22 @@ test('createTauriClient reads through the command, anonymously on the web view s
   await plain.request('{ a }');
   assert.equal(calls[1]?.command, 'exponential_request');
 });
+
+test('subscriptions are refused and Last-Event-ID is never forwarded', async () => {
+  const { invoke, calls } = fakeInvoke(() => ok({ data: {} }));
+  const fetch = tauriFetch(invoke);
+  await assert.rejects(fetch('https://x/api/graphql', { method: 'POST', headers: { Accept: 'text/event-stream', 'Last-Event-ID': '7' }, body: '{}' }), /subscriptions .* are not supported/);
+  assert.equal(calls.length, 0);
+  await fetch('https://x/api/graphql', { method: 'POST', headers: { Accept: 'application/json', 'Last-Event-ID': '7' }, body: '{}' });
+  assert.deepEqual(calls[0]?.request.headers, { accept: 'application/json' });
+  const client = createTauriClient({ invoke, url: 'https://x', retry: false });
+  const events = client.subscribe('subscription { contentEvent { id } }');
+  await assert.rejects(
+    (async () => {
+      for await (const event of events) return event;
+      return undefined;
+    })(),
+    (error: unknown) => /not supported/.test(String((error as { cause?: unknown }).cause)),
+  );
+  assert.equal(calls.length, 1, 'the subscription never reached the command');
+});

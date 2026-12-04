@@ -37,7 +37,7 @@ export interface TauriFetchOptions {
 }
 
 /** Headers the web view may never set: the Rust side owns credentials. */
-const STRIPPED = new Set(['authorization', 'proxy-authorization', 'cookie']);
+const STRIPPED = new Set(['authorization', 'proxy-authorization', 'cookie', 'last-event-id']);
 
 function abortError(): Error {
   return typeof DOMException === 'function' ? new DOMException('The request was aborted', 'AbortError') : Object.assign(new Error('The request was aborted'), { name: 'AbortError' });
@@ -62,7 +62,8 @@ function isTauriResponse(value: unknown): value is TauriResponse {
  * A fetch for the client that sends method, URL, headers and body through invoke(command, { request }) and turns the
  * command's answer into a Response. It never adds an Authorization header, and drops any Authorization, Proxy-
  * Authorization or Cookie header the web view tried to set: the key is added on the Rust side. A body must be a
- * string (file uploads are not supported through the command).
+ * string (file uploads are not supported through the command), and subscriptions (an event stream) are refused: the
+ * command answers once, it does not stream.
  *
  *   const client = createClient({ url, fetch: tauriFetch(invoke, { command: 'exponential_request' }) });
  */
@@ -75,6 +76,9 @@ export function tauriFetch(invoke: InvokeLike, options: TauriFetchOptions = {}):
     new Headers(init.headers).forEach((value, name) => {
       if (!STRIPPED.has(name.toLowerCase())) headers[name] = value;
     });
+    if (/text\/event-stream/i.test(headers['accept'] ?? '')) {
+      throw new TypeError('exponential: subscriptions (event streams) are not supported through the Tauri command');
+    }
     let body: string | null = null;
     if (init.body !== undefined && init.body !== null) {
       if (typeof init.body !== 'string') {

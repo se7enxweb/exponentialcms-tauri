@@ -13,7 +13,7 @@ npm install @exponentialcms/client @exponentialcms/tauri
 
 ## Quick start
 
-1. Copy [`rust/exponential_request.rs`](rust/exponential_request.rs) into `src-tauri/src/`, set `ALLOWED_ORIGIN` and
+1. Copy [`rust/exponential_request.rs`](rust/exponential_request.rs) into `src-tauri/src/`, set `SITE_ORIGIN`, the allowed webviews and
    the keyring names, add its crates and register the command (see [rust/README.md](rust/README.md)). The Rust file
    is a template: it is not compiled in this package's CI.
 2. In the web view:
@@ -40,10 +40,15 @@ const { node } = await client.request<{ node: { name: string } | null }>(
 ## Security
 
 - The key lives in the OS keyring and is added by the Rust command; the TypeScript side never adds `Authorization`
-  and strips any `Authorization`, `Proxy-Authorization` or `Cookie` header the web view tried to set.
-- The command template allows only the configured origin and `/api/graphql`, GET and POST, an allow-list of headers,
-  limited sizes, no redirects, and returns only the headers the client reads.
-- File uploads (multipart bodies) are refused: the command takes a string body only.
+  and strips any `Authorization`, `Proxy-Authorization`, `Cookie` or `Last-Event-ID` header the web view tried to set.
+- **The web view never sees the key, but it can use the key's rights.** Anything that runs in an allowed webview (your
+  code, a dependency, an XSS) can call the command. Give the app a read-only key (`graphql:read`) and keep the
+  template's `READ_ONLY` switch on: it refuses mutation and subscription documents before the key is added.
+- The command template answers only the webviews and app origins you list, is granted through a Tauri 2 capability
+  (`allow-exponential-request`), allows only the configured origin and `/api/graphql`, GET and POST, an allow-list of
+  headers with checked values, limited sizes, no redirects, and returns only the headers the client reads.
+- File uploads (multipart bodies) and subscriptions (event streams) are refused: the command takes a string body and
+  answers once.
 - Values travel as GraphQL variables, never pasted into documents.
 
 More in [docs/guide.md](docs/guide.md).
