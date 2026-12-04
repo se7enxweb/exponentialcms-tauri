@@ -1,5 +1,7 @@
 # @exponentialcms/tauri
 
+[![CI](https://github.com/se7enxweb/exponentialcms-tauri/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-tauri/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-tauri/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-tauri/actions/workflows/live.yml)
+
 [Tauri](https://tauri.app) integration for the [Exponential CMS](https://github.com/se7enxweb/exponential): the web
 view's client sends its requests through a Tauri command, and the command, on the Rust side, adds the API key from the
 OS keyring. The key never reaches the web view. TypeScript, ESM and CommonJS, no runtime dependencies, and no
