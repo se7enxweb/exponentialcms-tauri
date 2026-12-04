@@ -90,6 +90,60 @@ export interface TauriResponse {
 export interface TauriFetchOptions {
   /** The name of the Tauri command. Default: exponential_request. */
   command?: string;
+  /**
+   * The command errors that mean "try again later" (no answer from the site); they reach the client as network
+   * errors, which it retries for queries. Every other command error is a refusal: it is answered as a 403 with the
+   * code COMMAND_REFUSED and is never retried. Default: {@link TRANSIENT_COMMAND_ERRORS}, the template's messages.
+   */
+  transientErrors?: readonly string[];
+}
+
+/**
+ * The `extensions.code` of a refusal of the Tauri command (the webview, the page, the address, the method, READ_ONLY,
+ * a size limit, a header, the keyring, or Tauri's own capability check). The client reports it as an
+ * `ExponentialGraphQLError` with `status` 403 and never retries it.
+ *
+ * @example
+ * ```ts
+ * import { ExponentialGraphQLError } from '@exponentialcms/client';
+ * import { COMMAND_REFUSED, createTauriClient } from '@exponentialcms/tauri';
+ *
+ * declare const invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
+ * const client = createTauriClient({ invoke, url: 'https://www.example.com' });
+ * try {
+ *   await client.request('mutation { hideContent(nodeId: 2) { status } }');
+ * } catch (error) {
+ *   if (error instanceof ExponentialGraphQLError && error.hasCode(COMMAND_REFUSED)) {
+ *     console.warn('the app refused it:', error.message);
+ *   }
+ * }
+ * ```
+ */
+export const COMMAND_REFUSED = 'COMMAND_REFUSED';
+
+/**
+ * The messages of the Rust template (rust/exponential_request.rs) that mean the site gave no answer: a timeout, no
+ * connection, an answer cut off. Only these are retried by the client; keep them in sync with the template, or pass
+ * your own list as `transientErrors` when your command words them differently.
+ *
+ * @example
+ * ```ts
+ * import { TRANSIENT_COMMAND_ERRORS, tauriFetch } from '@exponentialcms/tauri';
+ *
+ * declare const invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
+ * const fetch = tauriFetch(invoke, { transientErrors: [...TRANSIENT_COMMAND_ERRORS, 'cms: offline'] });
+ * ```
+ */
+export const TRANSIENT_COMMAND_ERRORS: readonly string[] = [
+  'exponential: the request timed out',
+  'exponential: the site cannot be reached',
+  'exponential: the answer was cut off',
+];
+
+/** The answer of a refusal: a GraphQL error answer the client reads as final. */
+function refusal(message: string): Response {
+  const body = JSON.stringify({ data: null, errors: [{ message, extensions: { code: COMMAND_REFUSED } }] });
+  return new Response(body, { status: 403, headers: { 'Content-Type': 'application/json' } });
 }
 
 /** Headers the web view may never set: the Rust side owns credentials. */
@@ -142,6 +196,7 @@ function isTauriResponse(value: unknown): value is TauriResponse {
  */
 export function tauriFetch(invoke: InvokeLike, options: TauriFetchOptions = {}): FetchLike {
   const command = options.command ?? 'exponential_request';
+  const transient = new Set(options.transientErrors ?? TRANSIENT_COMMAND_ERRORS);
   return async (input, init) => {
     const signal = init.signal ?? undefined;
     if (signal?.aborted) throw abortError();
@@ -160,19 +215,26 @@ export function tauriFetch(invoke: InvokeLike, options: TauriFetchOptions = {}):
       body = init.body;
     }
     const request: TauriRequest = { method: (init.method ?? 'GET').toUpperCase(), url: input, headers, body };
-    const call = invoke(command, { request });
-    const answer: unknown = signal
-      ? await new Promise<unknown>((resolve, reject) => {
+    // the command's own error (a refusal, or no answer from the site) is kept apart from an abort of the caller
+    const call = invoke(command, { request }).then(
+      (value): { ok: true; value: unknown } => ({ ok: true, value }),
+      (error: unknown): { ok: false; error: unknown } => ({ ok: false, error }),
+    );
+    const outcome = signal
+      ? await new Promise<{ ok: true; value: unknown } | { ok: false; error: unknown }>((resolve, reject) => {
           const onAbort = () => reject(abortError());
           signal.addEventListener('abort', onAbort, { once: true });
-          call.then(
-            (value) => (signal.removeEventListener('abort', onAbort), resolve(value)),
-            (error: unknown) => (signal.removeEventListener('abort', onAbort), reject(error instanceof Error ? error : new Error(String(error)))),
-          );
+          void call.then((result) => (signal.removeEventListener('abort', onAbort), resolve(result)));
         })
-      : await call.catch((error: unknown) => {
-          throw error instanceof Error ? error : new Error(String(error));
-        });
+      : await call;
+    if (!outcome.ok) {
+      const message = outcome.error instanceof Error ? outcome.error.message : String(outcome.error);
+      if (transient.has(message)) {
+        throw outcome.error instanceof Error ? outcome.error : new Error(message);
+      }
+      return refusal(message);
+    }
+    const answer = outcome.value;
     if (!isTauriResponse(answer)) {
       throw new TypeError(`exponential: the command ${command} returned no { status, headers, body }`);
     }
@@ -207,6 +269,8 @@ export interface CreateTauriClientOptions extends Omit<ClientOptions, 'fetch' | 
   url: string;
   /** The name of the Tauri command. Default: exponential_request. */
   command?: string;
+  /** The command errors that are retried; every other one is a final refusal. See {@link TauriFetchOptions}. */
+  transientErrors?: readonly string[];
 }
 
 /**
@@ -231,8 +295,9 @@ export interface CreateTauriClientOptions extends Omit<ClientOptions, 'fetch' | 
  * ```
  */
 export function createTauriClient(options: CreateTauriClientOptions): ExponentialClient {
-  const { invoke, command, ...rest } = options;
+  const { invoke, command, transientErrors, ...rest } = options;
   const fetchOptions: TauriFetchOptions = {};
   if (command !== undefined) fetchOptions.command = command;
+  if (transientErrors !== undefined) fetchOptions.transientErrors = transientErrors;
   return createClient({ ...rest, auth: anonymous(), fetch: tauriFetch(invoke, fetchOptions) });
 }

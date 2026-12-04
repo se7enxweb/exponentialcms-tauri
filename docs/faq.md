@@ -32,8 +32,9 @@ Yes, with `READ_ONLY = false` and a key with `graphql:write`. Only do it when th
 **Why does `persisted()` fail?**
 With `READ_ONLY` the command cannot check a query it is not sent.
 
-**Why do refusals take a while to show?**
-The client treats command errors as network errors and retries queries. Use `retry: false` where refusals are expected.
+**Are refusals retried?**
+No. A refusal of the command reaches the client as a 403 with the code `COMMAND_REFUSED` and is reported at once.
+Only the command's transport errors (no answer from the site) are retried.
 
 **Uploads? Subscriptions?**
 Not through this command. See [transport.md](transport.md) and [offline.md](offline.md).

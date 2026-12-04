@@ -29,7 +29,7 @@ console.log(who.data, who.requestId);
 | `the request timed out` | the site took longer than `TIMEOUT` | check the site; raise `TIMEOUT` with care |
 | `the answer is too large` | over `MAX_RESPONSE_BYTES` | paginate; raise the limit with care |
 | `returned no { status, headers, body }` | `command` names a different command | check the `command` option |
-| errors take long to appear | the client retries command errors as network errors | `retry: false` where refusals are expected |
+| a refusal is retried | your command words its transport errors differently, or a refusal uses a transport message | keep the template's three messages for transport errors only, or pass `transientErrors` |
 | `ExponentialHttpError` 301/302 | the site redirects (`http` to `https`, `www`) and the command does not follow | use the final address in `SITE_ORIGIN` and `url` |
 | `cacheTags` empty | the site has `CacheTags=disabled`, or your copy dropped the header | check `RESPONSE_HEADERS` |
 

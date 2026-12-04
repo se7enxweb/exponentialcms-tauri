@@ -276,6 +276,9 @@ pub async fn exponential_request(
     }
 
     // errors are reported without the request, so no header (and no key) ends up in a message
+    // The three transport messages below ("timed out", "cannot be reached", and "was cut off" further down) are the only
+    // errors @exponentialcms/tauri retries (TRANSIENT_COMMAND_ERRORS): keep their wording, and never use them for a
+    // refusal. Every other Err is reported to the client as a final refusal (403, COMMAND_REFUSED).
     let mut response = builder.send().await.map_err(|e| {
         if e.is_timeout() {
             "exponential: the request timed out".to_string()

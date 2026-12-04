@@ -81,6 +81,4 @@ A published version is permanent: never moved, replaced or re-published. A mista
 
 ## Known limits worth fixing
 
-- Command errors reach the client as network errors and are retried for queries; a distinct error type for refusals
-  would let the client stop at once.
 - `persisted()` cannot pass `READ_ONLY`; the template could accept known persisted ids from an allow-list.

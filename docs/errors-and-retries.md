@@ -25,16 +25,37 @@ try {
 | the site answered 429 | `ExponentialRateLimitError` (`Retry-After` is forwarded) | when short enough |
 | the request shield's check | `ExponentialShieldChallengeError` (`request-shield-challenge` is forwarded) | no |
 | the site answered 5xx without GraphQL | `ExponentialHttpError` | 502, 503, 504 |
-| the command refused (`Err(String)`) | `ExponentialNetworkError`, the command's message in `message` | **yes** |
-| Tauri refused the call (no capability, unknown command) | `ExponentialNetworkError` | **yes** |
+| the command refused (`Err(String)`, any message but the three below) | `ExponentialGraphQLError`, `status` 403, `codes` `['COMMAND_REFUSED']`, the command's message in `message` | no |
+| Tauri refused the call (no capability, unknown command) | the same: `COMMAND_REFUSED`, status 403 | no |
+| the command reached no answer (`the request timed out`, `the site cannot be reached`, `the answer was cut off`) | `ExponentialNetworkError` | yes |
 | `tauriFetch` refused before `invoke` (upload, event stream) | `ExponentialNetworkError` wrapping a `TypeError` | yes, but it fails the same way |
 | the command's answer has the wrong shape | `ExponentialNetworkError` wrapping a `TypeError` | yes |
 | your signal aborted | `ExponentialAbortError` | no |
 | `timeoutMs` passed in the web view | `ExponentialTimeoutError` | yes |
 
-A command error is a network error to the client because, to the client, `fetch` failed. Refusals are deterministic,
-so retrying them only costs time: pass `retry: false`, or a small `attempts`, when you expect refusals (a READ_ONLY
-app that might try a mutation).
+`tauriFetch` sorts the command's errors. The three transport messages of the template
+(`TRANSIENT_COMMAND_ERRORS`) mean the site gave no answer: they reach the client as a failed fetch, which it retries
+for queries. Every other command error is a refusal, which can only repeat: `tauriFetch` answers it as a 403 with a
+GraphQL error whose code is `COMMAND_REFUSED`, so the client reports it once, as an `ExponentialGraphQLError`, and
+never retries it, whatever `retry` says. Decide by the code:
+
+```ts
+import { ExponentialGraphQLError } from '@exponentialcms/client';
+import { COMMAND_REFUSED, createTauriClient } from '@exponentialcms/tauri';
+
+declare const invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
+const client = createTauriClient({ invoke, url: 'https://www.example.com' });
+try {
+  await client.request('mutation { hideContent(nodeId: 2) { status } }');
+} catch (error) {
+  if (error instanceof ExponentialGraphQLError && error.hasCode(COMMAND_REFUSED)) {
+    console.warn('refused by the app:', error.message); // the command's message
+  }
+}
+```
+
+If your command words its transport errors differently, pass them as `transientErrors` (see
+[configuration.md](configuration.md)); any message not on that list is a refusal.
 
 ## The command's messages
 
@@ -53,8 +74,9 @@ app that might try a mutation).
 | `the header <name> is longer than <n> bytes`, `has a value with characters a header may not hold` | a header from the web view |
 | `the keyring cannot be opened`, `the key cannot be read from the keyring` | the OS keyring failed |
 | `the stored key is not a valid header value` | a key with a line break |
-| `the request timed out`, `the site cannot be reached` | network |
-| `the answer is too large`, `was cut off`, `is not UTF-8` | the site's answer |
+| `the request timed out`, `the site cannot be reached` | network (retried) |
+| `the answer is too large`, `is not UTF-8` | the site's answer (a refusal) |
+| `the answer was cut off` | the connection dropped (retried) |
 
 ## The TypeScript side's messages
 
@@ -67,5 +89,5 @@ app that might try a mutation).
 
 ## Logging
 
-Log `kind`, `status`, `requestId`, `codes` and, for network errors, `message`. The command's messages never contain
+Log `kind`, `status`, `requestId`, `codes` and, for network errors and refusals (`COMMAND_REFUSED`), `message`. The command's messages never contain
 the key or the request, so they are safe to log.

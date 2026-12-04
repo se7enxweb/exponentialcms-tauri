@@ -12,7 +12,7 @@ npm run build && npm run examples -- 05
 | a `FormData`/`Blob` body (file upload) | `tauriFetch`, before `invoke` | `string body only` |
 | `Accept: text/event-stream` (a subscription) | `tauriFetch`, before `invoke` | `event streams` |
 | an answer that is not `{ status, headers, body }` | `tauriFetch`, after `invoke` | `returned no { status, headers, body }` |
-| another scheme, host or port | the command | `origin is not allowed` |
+| another scheme, host or port | the command (every refusal of the command: a 403 with the code `COMMAND_REFUSED`, never retried) | `origin is not allowed` |
 | another path | the command | `only the GraphQL end point` |
 | a method other than GET and POST | the command | `only GET and POST` |
 | a header value over 1024 bytes or with control characters | the command | the header name |

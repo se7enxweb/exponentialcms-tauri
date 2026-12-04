@@ -65,7 +65,7 @@ fn main() {
 
 This generates `allow-exponential-request` (and `deny-exponential-request`). Grant it in a capability, to the windows
 that need it only. A window without it gets an error from `invoke` that the command is not allowed; the client
-reports it as a network error.
+reports it as a refusal (`COMMAND_REFUSED`, status 403), once, without retrying.
 
 ## Two layers of checks
 

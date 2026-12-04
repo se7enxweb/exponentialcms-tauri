@@ -14,6 +14,6 @@ npm run build && npm run examples -- 04
 | a persisted query (`persisted`) | refused: no text to check | passes |
 | a subscription | refused by the TypeScript side already | refused by the TypeScript side |
 
-A command error rejects `invoke()`. `tauriFetch` turns it into an `Error`, which the client reports as
-`ExponentialNetworkError` (`kind: 'network'`), with the command's message in `message`. For queries the client
-retries network errors, so pass `retry: false` (or a small `attempts`) when a refusal is expected.
+A refusal rejects `invoke()`. `tauriFetch` answers it as a 403 with a GraphQL error whose code is `COMMAND_REFUSED`,
+so the client reports an `ExponentialGraphQLError` with the command's message, once: the example checks that the
+command is called a single time with the default retries.

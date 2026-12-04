@@ -41,7 +41,8 @@ The options passed through to `createClient`, and what the template does with th
 | `acceptLanguage` | none | `Accept-Language`; forwarded |
 | `headers` | `{}` | only `accept`, `accept-language`, `content-type`, `x-siteaccess` are forwarded; others are dropped silently |
 | `timeoutMs` | 30 000 | applies in the web view; the command keeps running until its own `TIMEOUT` |
-| `retry` | 3 attempts for queries | a command error (any `Err`) is a network error for the client and is retried for queries |
+| `retry` | 3 attempts for queries | applies to the command's transport errors (`TRANSIENT_COMMAND_ERRORS`); a refusal (`COMMAND_REFUSED`) is never retried |
+| `transientErrors` | `TRANSIENT_COMMAND_ERRORS` | passed to `tauriFetch`: the command errors that are retried |
 | `middleware` | `[]` | sees the request before `invoke`, without `Authorization` |
 | `fetch`, `auth` | | not accepted: the command is the transport, Rust signs in |
 
@@ -49,8 +50,8 @@ The options passed through to `createClient`, and what the template does with th
 import { createTauriClient } from '@exponentialcms/tauri';
 import { invoke } from '@tauri-apps/api/core';
 
-// a command registered under another name, no retries (refusals are not worth retrying)
-createTauriClient({ invoke, url: 'https://www.example.com', command: 'cms_request', retry: false });
+// a command registered under another name
+createTauriClient({ invoke, url: 'https://www.example.com', command: 'cms_request' });
 ```
 
 ## `tauriFetch(invoke, options)` (`TauriFetchOptions`)
@@ -58,6 +59,7 @@ createTauriClient({ invoke, url: 'https://www.example.com', command: 'cms_reques
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `command` | `string` | `exponential_request` | The command `invoke` calls. |
+| `transientErrors` | `readonly string[]` | `TRANSIENT_COMMAND_ERRORS` (`exponential: the request timed out`, `exponential: the site cannot be reached`, `exponential: the answer was cut off`) | Command errors that mean no answer came: thrown, so the client retries them for queries. Every other command error is answered as a 403 with the code `COMMAND_REFUSED` and never retried. |
 
 ## The command template (`rust/exponential_request.rs`)
 
