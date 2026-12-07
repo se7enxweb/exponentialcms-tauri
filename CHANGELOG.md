@@ -26,3 +26,6 @@ to npm; everything since the start of the package is listed here.
   reads the keyring once off the async runtime, sends the key as a sensitive header, shares one HTTP client, checks
   header values, and no longer forwards Last-Event-ID; the docs show the Tauri 2 permission and capability.
 - Updated: `tauriFetch()` refuses subscriptions (event streams); `@tauri-apps/api` is an optional peer.
+- Updated: the README follows the shared standard of the SDK: install with peers, configuration and errors tables, a runtime table that says what CI really runs (the Tauri web view and the Rust template are not tested in CI), security, related packages, and where to render content (the renderer packages; this package is the transport).
+- Updated: CI runs the release gates as blocking checks.
+
