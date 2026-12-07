@@ -1,7 +1,15 @@
 # Changelog
 
-## 1.0.0 (not released yet)
+## Unreleased
 
+The first release on npm. The GitHub tag v1.0.0 marks an earlier state of this work and was never published
+to npm; everything since the start of the package is listed here.
+
+- Updated: The license expression is `MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later`, in that order everywhere.
+  LICENSING.md explains the choice, the texts are in the root (LICENSE-*) and in LICENSES/ with REUSE.toml, so
+  GitHub and npm both detect the licenses.
+- Added: CONTRIBUTING.md, and the release workflow: a tag `v<version>` on main publishes the package to npm with
+  provenance after the release gates (metadata, license, docs, npm pack contents, publint, Are the types wrong?).
 - Updated: A refusal of the command is final: `tauriFetch` answers it as a 403 with the code `COMMAND_REFUSED`, so the
   client reports it once and never retries it; only the command's transport errors (`TRANSIENT_COMMAND_ERRORS`, or your
   own `transientErrors`) are retried.
