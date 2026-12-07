@@ -50,4 +50,4 @@ platform.
 6.0 and later with the GraphQL API on.
 
 **License?**
-GNU GPL v2.0 or later, GNU LGPL v2.1 or later, or MIT, at your choice (see [LICENSE](../LICENSE)).
+MIT, GNU LGPL v2.1 or later, or GNU GPL v2.0 or later, at your choice (see [LICENSING.md](../LICENSING.md)).
