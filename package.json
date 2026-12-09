@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/tauri",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Tauri integration for the Exponential CMS: the web view's client sends requests through a Tauri command that adds the API key from the OS keyring on the Rust side, so the key never reaches the web view.",
   "keywords": [
     "exponential",
@@ -64,7 +64,7 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "@exponentialcms/client": "^1.0.0",
+    "@exponentialcms/client": "^1.0.2",
     "@tauri-apps/api": "^2.0.0"
   },
   "peerDependenciesMeta": {
@@ -78,7 +78,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#256ce389e90450424caa13b1e97e18ad2d838932",
+    "@exponentialcms/client": "^1.0.2",
     "@types/node": "20.19.43",
     "eslint": "10.16.0",
     "typescript": "5.9.3",

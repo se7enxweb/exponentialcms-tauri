@@ -13,9 +13,6 @@ dependency on `@tauri-apps/*` (`invoke` is typed structurally).
 npm i @exponentialcms/tauri @exponentialcms/client
 ```
 
-> Not on npm yet: until the first release, install from GitHub instead:
-> `npm i github:se7enxweb/exponentialcms-tauri github:se7enxweb/exponentialcms-client`.
-
 Peer dependencies: `@exponentialcms/client` ^1.0.0 (required) and `@tauri-apps/api` ^2.0.0 (optional: the package
 never imports it, `invoke` is typed structurally). The Rust side needs Tauri 2. Exponential 6.0 or later with the
 GraphQL API switched on. More: [docs/installation.md](docs/installation.md).
