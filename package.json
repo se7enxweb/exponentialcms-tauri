@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/tauri",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Tauri integration for the Exponential CMS: the web view's client sends requests through a Tauri command that adds the API key from the OS keyring on the Rust side, so the key never reaches the web view.",
   "keywords": [
     "exponential",
